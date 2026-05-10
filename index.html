@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EchoGuard — Ultrasound-Based Human Presence Verification</title>
+<style>
+  :root {
+    --primary: #232f3e;
+    --accent: #ff9900;
+    --accent-dark: #e88800;
+    --bg: #f9fafb;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #5a6270;
+    --border: #e5e7eb;
+    --gradient-start: #232f3e;
+    --gradient-end: #37475a;
+    --green: #067d62;
+    --red: #d13212;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+
+  /* ── Navigation ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: rgba(35, 47, 62, 0.97);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    padding: 0 1.5rem;
+    border-bottom: 3px solid var(--accent);
+  }
+  nav .nav-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 52px;
+  }
+  nav .logo { font-size: 1.2rem; font-weight: 700; color: #fff; letter-spacing: .5px; }
+  nav .logo span { color: var(--accent); }
+  nav ul { list-style: none; display: flex; gap: 1.4rem; }
+  nav ul li a {
+    color: #ccc; text-decoration: none; font-size: .82rem; font-weight: 500;
+    transition: color .2s;
+  }
+  nav ul li a:hover { color: var(--accent); }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+    padding: 7rem 1.5rem 3rem;
+    text-align: center; color: #fff;
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 50px;
+    background: linear-gradient(to bottom, transparent, var(--bg));
+  }
+  .hero h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: .4rem; }
+  .hero h1 span { color: var(--accent); }
+  .hero .subtitle {
+    font-size: 1rem; max-width: 720px; margin: 0 auto 1.2rem;
+    color: #b0bec5; line-height: 1.7;
+  }
+  .hero .badges { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+  .hero .badge {
+    background: rgba(255,153,0,.15); border: 1px solid rgba(255,153,0,.35);
+    padding: .25rem .8rem; border-radius: 20px; font-size: .75rem; color: var(--accent);
+  }
+
+  /* ── Sections ── */
+  section { padding: 2.8rem 1.5rem; }
+  .container { max-width: 1060px; margin: 0 auto; }
+  .section-label {
+    display: inline-block; font-size: .7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px; color: var(--accent);
+    margin-bottom: .3rem;
+  }
+  .section-title {
+    font-size: 1.6rem; font-weight: 700; margin-bottom: .5rem; color: var(--primary);
+  }
+  .section-desc {
+    font-size: .92rem; color: var(--text-muted); max-width: 780px;
+    margin-bottom: 1.5rem; line-height: 1.7;
+  }
+
+  /* ── Scenario Section ── */
+  .scenario-img-wrap {
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .scenario-img-wrap img { width: 100%; display: block; }
+
+  .goal-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1rem; margin-top: 1.2rem;
+  }
+  .goal-card {
+    background: var(--card-bg); border-radius: 8px; padding: 1.1rem;
+    border: 1px solid var(--border);
+  }
+  .goal-card .icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; font-weight: 700; margin-bottom: .5rem; color: #fff;
+  }
+  .goal-card .icon.emit { background: #5b21b6; }
+  .goal-card .icon.receive { background: var(--green); }
+  .goal-card .icon.decide { background: var(--red); }
+  .goal-card h4 { font-size: .9rem; margin-bottom: .2rem; }
+  .goal-card p { font-size: .8rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* ── Setup ── */
+  .setup-grid {
+    display: grid; grid-template-columns: 3fr 2fr; gap: 1.8rem; align-items: center;
+  }
+  .setup-steps { list-style: none; counter-reset: step; }
+  .setup-steps li {
+    counter-increment: step;
+    padding: .6rem 0; border-bottom: 1px solid var(--border);
+    display: flex; gap: .7rem; align-items: flex-start;
+  }
+  .setup-steps li::before {
+    content: counter(step);
+    min-width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: .75rem;
+    display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  }
+  .setup-steps li .step-text { font-size: .85rem; color: var(--text); line-height: 1.5; }
+  .setup-steps li .step-text strong { display: block; margin-bottom: 1px; font-size: .88rem; }
+
+  /* ── Video ── */
+  video {
+    width: 100%; display: block; border-radius: 8px;
+    background: #000;
+  }
+  .video-wrap {
+    border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .video-wrap video { border-radius: 0; }
+  .video-placeholder {
+    background: #0d1117; border-radius: 8px; aspect-ratio: 16/9;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #555;
+    border: 2px dashed #333;
+  }
+  .video-placeholder .play-icon {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(255,153,0,.2); border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: .5rem;
+  }
+  .video-placeholder .play-icon::after {
+    content: ''; width: 0; height: 0;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+    border-left: 15px solid var(--accent);
+    margin-left: 3px;
+  }
+  .video-placeholder span { font-size: .78rem; color: #888; }
+
+  /* ── Pipeline ── */
+  .pipeline-content {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem; align-items: start;
+  }
+  .pipeline-steps { list-style: none; }
+  .pipeline-steps li {
+    padding: .55rem 0; border-bottom: 1px solid var(--border);
+    position: relative; padding-left: 1.2rem;
+  }
+  .pipeline-steps li::before {
+    content: ''; position: absolute; left: 0; top: .9rem;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  }
+  .pipeline-steps li strong { display: block; font-size: .88rem; margin-bottom: 1px; }
+  .pipeline-steps li span { font-size: .8rem; color: var(--text-muted); line-height: 1.5; }
+
+  .fmcw-img-wrap {
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 12px rgba(0,0,0,.05);
+  }
+  .fmcw-img-wrap img { width: 100%; display: block; }
+
+  /* ── Results Grid ── */
+  .results-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem;
+  }
+  .result-card {
+    background: var(--card-bg); border-radius: 10px;
+    border: 1px solid var(--border); overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    transition: box-shadow .25s, transform .25s;
+    display: flex; flex-direction: column;
+  }
+  .result-card:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+    transform: translateY(-1px);
+  }
+  .result-card.featured { grid-column: 1 / -1; }
+  .result-card > img { width: 100%; display: block; }
+  .result-card .result-body { padding: .8rem 1rem; }
+  .result-card .result-body h3 { font-size: .92rem; margin-bottom: .2rem; }
+  .result-card .result-body p { font-size: .8rem; color: var(--text-muted); margin-bottom: 0; line-height: 1.5; }
+  .result-card video { border-radius: 0; width: 100%; display: block; }
+  .result-inner {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    min-height: 0;
+  }
+  .result-left {
+    display: flex; flex-direction: column;
+  }
+  .result-left .result-body { flex: 0 0 auto; }
+  .result-left img { width: 100%; display: block; flex: 1 1 0; object-fit: contain; min-height: 0; }
+  .result-right {
+    display: flex; align-items: stretch;
+  }
+  .result-right .video-wrap {
+    width: 100%; display: flex; align-items: stretch;
+  }
+  .result-right video {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 0;
+  }
+
+  .result-tag {
+    display: inline-block; font-size: .65rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px; padding: .15rem .5rem;
+    border-radius: 3px; margin-bottom: .3rem;
+  }
+  .tag-baseline { background: #e8f5e9; color: #2e7d32; }
+  .tag-attack { background: #fce4ec; color: #c62828; }
+  .tag-control { background: #e3f2fd; color: #1565c0; }
+
+  /* ── Team ── */
+  .team-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem;
+  }
+  .team-card {
+    background: var(--card-bg); border-radius: 10px; padding: 1.4rem;
+    border: 1px solid var(--border); text-align: center;
+  }
+  .team-card .avatar {
+    width: 60px; height: 60px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; font-weight: 700; color: #fff;
+    margin: 0 auto .7rem;
+  }
+  .team-card h3 { font-size: 1rem; margin-bottom: .1rem; }
+  .team-card .role { font-size: .78rem; color: var(--accent); font-weight: 600; margin-bottom: .4rem; }
+  .team-card p { font-size: .8rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* ── Footer ── */
+  footer {
+    background: var(--primary); color: #aaa; text-align: center;
+    padding: 1.5rem 1.5rem; font-size: .8rem;
+  }
+  footer strong { color: var(--accent); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .hero h1 { font-size: 1.8rem; }
+    .hero { padding: 6rem 1rem 2.5rem; }
+    .setup-grid, .pipeline-content, .results-grid, .team-grid { grid-template-columns: 1fr; }
+    .goal-grid { grid-template-columns: 1fr; }
+    nav ul { display: none; }
+    .result-card.featured { grid-column: auto; }
+    .result-card div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo"><span>Echo</span>Guard</div>
+    <ul>
+      <li><a href="#scenario">Scenario</a></li>
+      <li><a href="#setup">Setup</a></li>
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#team">Team</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>Echo<span>Guard</span></h1>
+  <p class="subtitle">
+    Continuous ultrasound-based human presence verification for AI agent detection.
+    Using only a device's built-in speaker and microphone to emit inaudible ultrasound probes,
+    EchoGuard analyzes reflected acoustic responses to distinguish real users from automated agents in real time.
+  </p>
+  <div class="badges">
+    <span class="badge">Agent Detection</span>
+    <span class="badge">Continuous Verification</span>
+    <span class="badge">Ultrasound Sensing</span>
+    <span class="badge">Privacy-Preserving</span>
+  </div>
+</section>
+
+<!-- Scenario -->
+<section id="scenario">
+  <div class="container">
+    <span class="section-label">Project Overview</span>
+    <h2 class="section-title">Why EchoGuard?</h2>
+    <p class="section-desc">
+      AI agents can now mimic legitimate user behavior at scale — completing transactions,
+      scraping data, and abusing promotions while appearing human. Existing defenses like CAPTCHAs
+      are one-time checks that leave a critical gap after authentication. EchoGuard fills this gap
+      with continuous, real-time human-presence verification.
+    </p>
+
+    <div class="goal-grid">
+      <div class="goal-card">
+        <div class="icon emit">1</div>
+        <h4>Emit Ultrasound Challenge</h4>
+        <p>The browser emits inaudible ultrasound (18–24 kHz) via the device speaker. An invisible acoustic liveness module runs continuously.</p>
+      </div>
+      <div class="goal-card">
+        <div class="icon receive">2</div>
+        <h4>Receive Acoustic Response</h4>
+        <p>The microphone records reflections from the user's body and surroundings. Human micro-movements produce rich, time-varying signatures.</p>
+      </div>
+      <div class="goal-card">
+        <div class="icon decide">3</div>
+        <h4>Detect Agent vs. Human</h4>
+        <p>Real humans generate dynamic, fluctuating reflections. Agents produce weak, static responses — enabling clear discrimination.</p>
+      </div>
+    </div>
+
+    <div class="scenario-img-wrap" style="margin-top: 1.2rem;">
+      <img src="Scenario.png" alt="EchoGuard deployment scenario">
+    </div>
+  </div>
+</section>
+
+
+<!-- Pipeline -->
+<section id="pipeline">
+  <div class="container">
+    <span class="section-label">Signal Processing</span>
+    <h2 class="section-title">Transmit &amp; Processing Pipeline</h2>
+    <p class="section-desc">
+      EchoGuard uses an FMCW sensing pipeline to transform raw ultrasonic reflections
+      into amplitude-phase trajectories that reveal human presence.
+    </p>
+
+    <div class="pipeline-content">
+      <div>
+        <ul class="pipeline-steps">
+          <li>
+            <strong>FMCW Chirp Transmission</strong>
+            <span>Emits inaudible FMCW chirps sweeping 20–24 kHz via built-in speaker.</span>
+          </li>
+          <li>
+            <strong>Bandpass Filtering</strong>
+            <span>RX is filtered to the chirp band, suppressing audible speech and retaining ultrasonic reflections.</span>
+          </li>
+          <li>
+            <strong>TX–RX Cross-Correlation</strong>
+            <span>Cross-correlate RX with known TX chirp to find alignment peak and synchronize the stream.</span>
+          </li>
+          <li>
+            <strong>Hilbert Transform</strong>
+            <span>Convert synchronized RX into an analytic signal to preserve phase-sensitive motion information.</span>
+          </li>
+          <li>
+            <strong>Chirp Segmentation &amp; Range Matching</strong>
+            <span>Segment into chirp periods; correlate delayed TX references at candidate distances with RX.</span>
+          </li>
+          <li>
+            <strong>Amplitude–Phase Extraction</strong>
+            <span>Extract amplitude and phase per chirp interval, forming trajectories that distinguish human from agent.</span>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div class="fmcw-img-wrap" style="margin-bottom: .6rem;">
+          <img src="Transmit_FMCW.png" alt="Transmitted FMCW signal spectrogram">
+        </div>
+        <p style="font-size:.8rem; color:var(--text-muted); text-align:center; margin-bottom:1rem;">
+          <strong>Transmitted FMCW Signal.</strong> Spectrogram of the 20–24 kHz sweep; chirps repeat at ~10 ms intervals.
+        </p>
+        <div class="fmcw-img-wrap" style="margin-bottom: .6rem;">
+          <img src="Transmit_wave.png" alt="Transmitted waveform">
+        </div>
+        <p style="font-size:.8rem; color:var(--text-muted); text-align:center;">
+          <strong>Transmitted Waveform.</strong> Time-domain view of the FMCW chirp signal.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section id="results" style="background: #fff;">
+  <div class="container">
+    <span class="section-label">Preliminary Results</span>
+    <h2 class="section-title">Scenario Results</h2>
+    <p class="section-desc">
+      We evaluate EchoGuard under multiple scenarios — from baseline agent-only settings
+      to adaptive attacks where a human is present alongside the agent to confound detection.
+    </p>
+
+    <div class="results-grid">
+
+      <!-- Setup: Recording Protocol -->
+      <div class="result-card" id="setup">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag" style="background:#f3e8ff; color:#6b21a8;">Setup</span>
+              <h3>Recording Setup</h3>
+              <p>
+                Single-session protocol on a commodity laptop. First 5 s idle, then agent
+                (OpenClaw) types "John Smith" with 1 s gaps
+                <code style="font-size:.72rem; background:#f1f3f5; padding:1px 4px; border-radius:3px;">J→o→h→n→ →S→m→i→t→h</code>,
+                followed by 5 s idle, then a human types the same string for direct comparison.
+              </p>
+            </div>
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="setup.MOV" type="video/quicktime">
+                <source src="setup.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario 1: Agent vs Human -->
+      <div class="result-card">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag tag-baseline">Baseline</span>
+              <h3>Scenario 1: Agent vs. Real Human Typing</h3>
+              <p>
+                Agent (OpenClaw) types "John Smith" (red markers) producing flat amplitude.
+                Human types the same string (blue markers) with rich, dynamic fluctuations
+                from natural hand and body micro-movements.
+              </p>
+            </div>
+            <img src="Agent VS Real_human.png" alt="Agent vs Real Human comparison">
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="Agent VS Real_human.MOV" type="video/quicktime">
+                <source src="Agent VS Real_human.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario 2: Agent Only (No Human) -->
+      <div class="result-card">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag tag-control">Control</span>
+              <h3>Scenario 2: Agent Only — No Human</h3>
+              <p>
+                The agent (<strong>OpenClaw</strong>) operates the device with no human nearby.
+                Ultrasound amplitude stays flat — agent keystrokes (red) produce no perceptible
+                change, confirming software-only interaction lacks physical signatures.
+              </p>
+            </div>
+            <img src="Agent_no_human.png" alt="Agent only, no human present">
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="Agent_no_human.MOV" type="video/quicktime">
+                <source src="Agent_no_human.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario 3: Agent + Human Still -->
+      <div class="result-card">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag tag-attack">Adaptive Attack</span>
+              <h3>Scenario 3: Agent + Human Still</h3>
+              <p>
+                Human sits still while agent types. Subtle ripple patterns from involuntary
+                micro-movements (breathing, posture) are detectable and distinct from agent-only baseline.
+              </p>
+            </div>
+            <img src="Agent + Human still.png" alt="Agent with human sitting still">
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="Agent+Human still.MOV" type="video/quicktime">
+                <source src="Agent+Human still.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario 4: Agent + Human Moving -->
+      <div class="result-card">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag tag-attack">Adaptive Attack</span>
+              <h3>Scenario 4: Agent + Human Moving</h3>
+              <p>
+                Human moves around the laptop during agent typing. Movement introduces amplitude spikes
+                that test separation of motion artifacts from genuine interaction.
+              </p>
+            </div>
+            <img src="Agent+Human Move.png" alt="Agent with human moving around">
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="Agent+Human Move.MOV" type="video/quicktime">
+                <source src="Agent+Human Move.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario 5: Agent + Human Gesture -->
+      <div class="result-card">
+        <div class="result-inner">
+          <div class="result-left">
+            <div class="result-body">
+              <span class="result-tag tag-attack">Adaptive Attack</span>
+              <h3>Scenario 5: Agent + Human Gestures</h3>
+              <p>
+                Periodic hand gestures near the laptop during agent typing produce large, intermittent
+                amplitude excursions — clearly distinguishable from flat agent traces.
+              </p>
+            </div>
+            <img src="Agent+Human Gesture.png" alt="Agent with human making gestures">
+          </div>
+          <div class="result-right">
+            <div class="video-wrap">
+              <video controls preload="metadata">
+                <source src="Agent+Human Gesture.MOV" type="video/quicktime">
+                <source src="Agent+Human Gesture.MOV" type="video/mp4">
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Team -->
+<section id="team">
+  <div class="container">
+    <span class="section-label">Research Team</span>
+    <h2 class="section-title">Investigators</h2>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="avatar">HG</div>
+        <h3>Hanqing Guo</h3>
+        <p class="role">PI — Indiana University Bloomington</p>
+        <p>
+          Assistant Professor, CS. Expert in AI security, web-agent threats, and acoustic sensing.
+          Best Paper at SenSys '21, Honorable Mention at CCS '22. Former Amazon Applied Scientist.
+        </p>
+      </div>
+      <div class="team-card">
+        <div class="avatar">DL</div>
+        <h3>Dong Li</h3>
+        <p class="role">Co-PI — Univ. of Maryland, Baltimore County</p>
+        <p>
+          Assistant Professor, CSEE. Smartphone acoustic sensing, gesture tracking, Doppler-based
+          mobile sensing. 2025 Google Research Scholar Award.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Acknowledgments -->
+<section style="padding:1.8rem 1.5rem; background:var(--bg);">
+  <div class="container" style="text-align:center;">
+    <span class="section-label">Acknowledgments</span>
+    <h2 class="section-title" style="font-size:1.3rem; margin-bottom:.8rem;">Contributing Students</h2>
+    <div style="display:flex; gap:1.5rem; justify-content:center; flex-wrap:wrap;">
+      <div style="font-size:.88rem; color:var(--text);">
+        <strong style="color:var(--accent);">Dharani Nadendla</strong><br>
+        <span style="color:var(--text-muted); font-size:.8rem;">UMBC</span>
+      </div>
+      <div style="font-size:.88rem; color:var(--text);">
+        <strong>Yizhu Wen</strong><br>
+        <span style="color:var(--text-muted); font-size:.8rem;">University of Hawaii</span>
+      </div>
+      <div style="font-size:.88rem; color:var(--text);">
+        <strong>Shirui Cao</strong><br>
+        <span style="color:var(--text-muted); font-size:.8rem;">UMass</span>
+      </div>
+      <div style="font-size:.88rem; color:var(--text);">
+        <strong>Renzhi Hao</strong><br>
+        <span style="color:var(--text-muted); font-size:.8rem;">Bloomberg Inc.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p><strong>EchoGuard</strong> — Amazon Research Proposal 2026</p>
+  <p style="margin-top:.2rem;">Hanqing Guo (IU Bloomington) &amp; Dong Li (UMBC)</p>
+</footer>
+
+</body>
+</html>
